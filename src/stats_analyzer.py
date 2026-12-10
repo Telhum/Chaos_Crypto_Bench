@@ -1,9 +1,4 @@
-"""Análise estatística rigorosa de benchmarks PQC via Monte Carlo, Bootstrap e Mann-Whitney U.
-
-Calcula percentis (p50, p95, p99), IQR, Intervalos de Confiança de 95% via Bootstrap,
-testes de hipótese não-paramétricos de Mann-Whitney U e Curva de Ponto de Ruptura
-(Tipping Point) com regressão polinomial de degradação sobre perda de pacotes (0%–20%).
-"""
+"""Inferência estatística Monte Carlo: percentis, IC 95% Bootstrap, Mann-Whitney U e Tipping Point."""
 
 from __future__ import annotations
 

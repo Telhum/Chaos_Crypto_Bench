@@ -1,11 +1,4 @@
-"""Benchmark real de primitivas criptográficas Clássicas vs. Pós-Quânticas (NIST FIPS 203/204).
-
-Executa algoritmos clássicos (`X25519`, `ECDSA-P256`, `RSA-2048`) nativamente via
-`cryptography` e algoritmos pós-quânticos (`ML-KEM-768`, `ML-DSA-65`) via `oqs`/`liboqs`
-quando disponível no SO — com fallback automático para emulação matemática determinística
-(aritmética de reticulados em `numpy` + `hashlib.shake_256`) calibrada rigorosamente nos
-tamanhos oficiais em bytes do NIST FIPS 203 e FIPS 204.
-"""
+"""Benchmark de primitivas clássicas (cryptography) vs. NIST PQC (liboqs ou emulação calibrada)."""
 
 from __future__ import annotations
 

@@ -1,12 +1,4 @@
-"""Simulador estocástico de canais táticos degradados e fragmentação MTU.
-
-Modela:
-  - Perda de pacotes em rajada pelo modelo de Markov de 2 estados **Gilbert-Elliott**;
-  - Jitter assimétrico com distribuição Gamma / Log-normal;
-  - Fragmentação de payloads pós-quânticos sobre MTU (padrão 1500 bytes);
-  - Probabilidade analítica de entrega sem perda: P(sucesso) = (1 - p)^k;
-  - Retransmissões TCP/QUIC com backoff exponencial quando qualquer fragmento é perdido.
-"""
+"""Simulador estocástico de enlace degradado (Gilbert-Elliott, jitter Gamma e fragmentação MTU)."""
 
 from __future__ import annotations
 

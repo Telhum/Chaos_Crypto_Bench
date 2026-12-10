@@ -1,9 +1,4 @@
-"""Chaos Crypto Bench — Dashboard "Telemetry Lab / Scientific Slate" (Streamlit + Plotly).
-
-Laboratório científico de estresse de Criptografia Pós-Quântica (NIST FIPS 203/204)
-sobre enlaces táticos degradados (Gilbert-Elliott burst loss, jitter Gamma, fragmentação MTU),
-com simulação Monte Carlo, Intervalos de Confiança Bootstrap 95% e testes Mann-Whitney U.
-"""
+"""Interface Streamlit/Plotly (Scientific Slate) para simulação Monte Carlo de PQC em canais degradados."""
 
 from __future__ import annotations
 
@@ -478,15 +473,12 @@ def main() -> None:
     primitives = get_measured_primitives()
     exec_mode = get_pqc_execution_mode()
 
-    # ------------------------------------------------------------------
-    # CABEÇALHO TÉCNICO ESCURO (#0F172A)
-    # ------------------------------------------------------------------
     st.markdown(
         f"""
         <div class="lab-banner">
             <div>
-                <h1 class="lab-title">📡 Chaos Crypto Bench <span class="lab-tag">NIST FIPS 203 / 204</span></h1>
-                <p class="lab-sub">Laboratório estocástico de Guerra Eletrônica e canais degradados: Criptografia Pós-Quântica vs. Clássica</p>
+                <h1 class="lab-title">Chaos Crypto Bench <span class="lab-tag">NIST FIPS 203 / 204</span></h1>
+                <p class="lab-sub">Benchmark estocástico de Criptografia Pós-Quântica vs. Clássica em enlaces degradados</p>
             </div>
             <div class="lab-mode-pill">PQC ENGINE · {exec_mode}</div>
         </div>
@@ -595,14 +587,11 @@ def main() -> None:
     tipping_mldsa = tipping["tipping_points"].get("ML-DSA-65")
     tipping_display = f"{tipping_mldsa:.1f}% perda" if tipping_mldsa is not None else "> 20% (Estável)"
 
-    # ------------------------------------------------------------------
-    # ABAS PRINCIPAIS
-    # ------------------------------------------------------------------
     tab_stress, tab_frag, tab_method = st.tabs(
         [
-            "📈 Stress Test & Curva de Ruptura",
-            "🧬 Anatomia de Fragmentação & Inferência Estatística",
-            "📘 Metodologia Matemática & Guia de Estudo",
+            "Stress Test & Curva de Ruptura",
+            "Fragmentação MTU & Inferência Estatística",
+            "Metodologia Matemática",
         ]
     )
 
