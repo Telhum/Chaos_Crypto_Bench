@@ -1,11 +1,12 @@
-"""Interface Streamlit/Plotly (Scientific Slate) para simulação Monte Carlo de PQC em canais degradados."""
+"""Interface Streamlit/Plotly estilo IntelBase (Obsidian & Zinc) para simulação Monte Carlo PQC em canais degradados."""
 
 from __future__ import annotations
 
+import html
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import pandas as pd
 import plotly.express as px
@@ -20,307 +21,621 @@ from src.channel_simulator import LINK_PROFILES, LinkProfile
 from src.crypto_primitives import get_pqc_execution_mode, run_crypto_benchmarks
 from src.stats_analyzer import run_monte_carlo_suite
 
-# Paleta Telemetry Lab / Scientific Slate
-SLATE = {
-    "bg": "#F8FAFC",
-    "card": "#FFFFFF",
-    "header": "#0F172A",
-    "border": "#E2E8F0",
-    "text": "#0F172A",
-    "muted": "#475569",
-    "cobalt": "#2563EB",
-    "cyan": "#0891B2",
-    "amber": "#D97706",
-    "crimson": "#DC2626",
-    "emerald": "#059669",
+# Paleta Unificada IntelBase (Obsidian & Zinc)
+COLORS = {
+    "bg": "#09090B",
+    "sidebar": "#0C0C0E",
+    "card": "#111114",
+    "pill": "#18181B",
+    "grid": "#1F1F23",
+    "border": "#27272A",
+    "border_hover": "#3F3F46",
+    "text": "#FAFAFA",
+    "secondary": "#A1A1AA",
+    "muted": "#71717A",
+    "safe": "#34D399",
+    "safe_solid": "#10B981",
+    "warn": "#FBBF24",
+    "warn_solid": "#F59E0B",
+    "crit": "#F87171",
+    "crit_solid": "#EF4444",
+    "accent": "#3B82F6",
+    "accent_light": "#60A5FA",
 }
 
 ALGO_COLORS: Dict[str, str] = {
-    "X25519": "#059669",
-    "ECDSA-P256": "#0891B2",
-    "RSA-2048": "#2563EB",
-    "ML-KEM-768": "#D97706",
-    "ML-DSA-65": "#DC2626",
+    "X25519": "#34D399",
+    "ECDSA-P256": "#38BDF8",
+    "RSA-2048": "#818CF8",
+    "ML-KEM-768": "#FBBF24",
+    "ML-DSA-65": "#F87171",
 }
 
 
-def inject_scientific_slate_theme() -> None:
-    """Identidade visual clara/ardósia estilo relatório científico e engenharia aeroespacial."""
+def inject_intelbase_theme() -> None:
+    """Aplica o Design System unificado Obsidian & Zinc estilo IntelBase."""
     st.markdown(
         """
-        <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
-        html, body, [data-testid="stAppViewContainer"] {
-            background-color: #F8FAFC;
-            color: #0F172A;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        }
+html, body, [data-testid="stAppViewContainer"], .stApp {
+    background-color: #09090B !important;
+    color: #FAFAFA !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
 
-        [data-testid="stHeader"] {
-            background-color: #F8FAFC;
-            border-bottom: 1px solid #E2E8F0;
-        }
+#MainMenu { visibility: hidden !important; display: none !important; }
+footer { visibility: hidden !important; display: none !important; }
+[data-testid="stDecoration"] { display: none !important; }
+[data-testid="stStatusWidget"] { visibility: hidden; }
 
-        [data-testid="stSidebar"] {
-            display: none;
-        }
+[data-testid="stHeader"] {
+    background-color: rgba(9, 9, 11, 0.85) !important;
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #1F1F23;
+    height: 2.5rem;
+}
 
-        .block-container {
-            padding-top: 1.2rem;
-            padding-bottom: 2.5rem;
-            max-width: 1400px;
-        }
+[data-testid="stSidebar"] {
+    background-color: #0C0C0E !important;
+    border-right: 1px solid #27272A !important;
+}
 
-        /* Melhora nitidez de todos os widgets nativos no tema Scientific Slate */
-        [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
-        [data-testid="stNumberInput"] input {
-            background-color: #FFFFFF !important;
-            color: #0F172A !important;
-            border: 1px solid #CBD5E1 !important;
-        }
+[data-testid="stSidebar"] * {
+    color: #FAFAFA;
+}
 
-        [data-testid="stWidgetLabel"] p,
-        [data-testid="stRadio"] label p,
-        .stSlider label p {
-            color: #0F172A !important;
-            font-weight: 600 !important;
-            font-size: 0.84rem !important;
-        }
+[data-testid="stSidebar"] .stCaption p,
+[data-testid="stSidebar"] label p {
+    color: #A1A1AA !important;
+}
 
-        [data-testid="stCaptionContainer"] p {
-            color: #334155 !important;
-            font-size: 0.84rem !important;
-        }
+.block-container {
+    padding-top: 1.4rem !important;
+    padding-bottom: 2.4rem !important;
+    max-width: 1440px !important;
+}
 
-        .katex, .katex * {
-            color: #0F172A !important;
-        }
+.mono {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-variant-numeric: tabular-nums;
+}
 
-        .mono {
-            font-family: 'JetBrains Mono', monospace;
-        }
+/* 1. Top Target / Entity Header Bar */
+.ib-entity-bar {
+    background: #111114;
+    border: 1px solid #27272A;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    transition: border-color 0.15s ease;
+}
+.ib-entity-bar:hover {
+    border-color: #3F3F46;
+}
+.ib-entity-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid #1F1F23;
+}
+.ib-brand-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.10em;
+    color: #71717A;
+    display: block;
+    margin-bottom: 2px;
+}
+.ib-entity-title {
+    font-size: 1.28rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #FAFAFA;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.ib-entity-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    padding-top: 10px;
+    align-items: center;
+}
+.ib-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.76rem;
+}
+.ib-meta-label {
+    color: #71717A;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+.ib-meta-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    color: #FAFAFA;
+    font-size: 0.77rem;
+}
 
-        /* Cabeçalho Técnico Escuro (#0F172A) */
-        .lab-banner {
-            background: #0F172A;
-            color: #F8FAFC;
-            border-radius: 10px;
-            padding: 20px 24px;
-            margin-bottom: 16px;
-            border: 1px solid #1E293B;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 14px;
-        }
+/* Semantic Status Badges */
+.ib-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.71rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+.ib-badge-safe {
+    background: rgba(16, 185, 129, 0.10);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: #34D399;
+}
+.ib-badge-warn {
+    background: rgba(245, 158, 11, 0.10);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #FBBF24;
+}
+.ib-badge-crit {
+    background: rgba(239, 68, 68, 0.10);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    color: #F87171;
+}
+.ib-badge-info {
+    background: rgba(59, 130, 246, 0.10);
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    color: #60A5FA;
+}
+.ib-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    display: inline-block;
+}
 
-        .lab-title {
-            font-size: 1.55rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            color: #FFFFFF;
-            margin: 0;
-        }
+/* KPI Strip Cards */
+.ib-kpi {
+    background: #111114;
+    border: 1px solid #27272A;
+    border-radius: 8px;
+    padding: 13px 15px;
+    height: 100%;
+    transition: border-color 0.15s ease;
+}
+.ib-kpi:hover {
+    border-color: #3F3F46;
+}
+.ib-kpi-label {
+    font-size: 0.69rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #A1A1AA;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+.ib-kpi-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: #FAFAFA;
+    line-height: 1.15;
+    margin-bottom: 4px;
+}
+.ib-kpi-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.72rem;
+    color: #71717A;
+}
 
-        .lab-tag {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.72rem;
-            background: rgba(37, 99, 235, 0.25);
-            border: 1px solid rgba(96, 165, 250, 0.45);
-            color: #93C5FD;
-            padding: 2px 8px;
-            border-radius: 4px;
-            margin-left: 8px;
-            vertical-align: middle;
-        }
+/* 2. Assessment & Why This Score Cards */
+.ib-assess-card {
+    background: #111114;
+    border: 1px solid #27272A;
+    border-radius: 8px;
+    padding: 16px 18px;
+    height: 100%;
+    transition: border-color 0.15s ease;
+}
+.ib-assess-card:hover {
+    border-color: #3F3F46;
+}
+.ib-assess-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.ib-assess-title {
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #A1A1AA;
+    font-weight: 600;
+}
+.ib-assess-score-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.ib-assess-score {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #FAFAFA;
+    line-height: 1.05;
+}
+.ib-assess-denom {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: #71717A;
+}
+.ib-bar-track {
+    width: 100%;
+    height: 3px;
+    background: #1F1F23;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+.ib-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+}
+.ib-why-header {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.67rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #71717A;
+    margin-bottom: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #1F1F23;
+}
+.ib-factor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.ib-factor-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: #A1A1AA;
+    line-height: 1.35;
+}
+.ib-delta {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    min-width: 46px;
+    text-align: center;
+    flex-shrink: 0;
+}
+.ib-delta-pos {
+    background: rgba(16, 185, 129, 0.10);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: #34D399;
+}
+.ib-delta-neg {
+    background: rgba(239, 68, 68, 0.10);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    color: #F87171;
+}
+.ib-delta-warn {
+    background: rgba(245, 158, 11, 0.10);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #FBBF24;
+}
+.ib-delta-info {
+    background: rgba(59, 130, 246, 0.10);
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    color: #60A5FA;
+}
 
-        .lab-sub {
-            color: #94A3B8;
-            font-size: 0.87rem;
-            margin: 5px 0 0 0;
-        }
+/* 3. Timeline / Audit Log & Panels */
+.ib-panel {
+    background: #111114;
+    border: 1px solid #27272A;
+    border-radius: 8px;
+    padding: 15px 18px;
+    margin-bottom: 14px;
+    transition: border-color 0.15s ease;
+}
+.ib-panel:hover {
+    border-color: #3F3F46;
+}
+.ib-section-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #A1A1AA;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.ib-log-list {
+    display: flex;
+    flex-direction: column;
+}
+.ib-log-row {
+    display: grid;
+    grid-template-columns: 138px 132px 1fr;
+    gap: 12px;
+    align-items: baseline;
+    padding: 9px 4px;
+    border-bottom: 1px solid #1F1F23;
+    font-size: 0.81rem;
+}
+.ib-log-row:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+}
+.ib-log-ts {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.73rem;
+    color: #71717A;
+    white-space: nowrap;
+}
+.ib-log-title {
+    color: #FAFAFA;
+    font-weight: 500;
+    margin-right: 6px;
+}
+.ib-log-detail {
+    color: #A1A1AA;
+    font-size: 0.79rem;
+}
 
-        .lab-mode-pill {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.74rem;
-            background: rgba(8, 145, 178, 0.18);
-            border: 1px solid rgba(34, 211, 238, 0.35);
-            color: #67E8F9;
-            padding: 6px 12px;
-            border-radius: 6px;
-        }
+/* 4. Entity / Protocol Pills */
+.ib-pill-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+}
+.ib-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: #18181B;
+    border: 1px solid #27272A;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.73rem;
+    color: #FAFAFA;
+    transition: border-color 0.15s ease;
+}
+.ib-pill:hover {
+    border-color: #3F3F46;
+}
+.ib-pill-count {
+    color: #71717A;
+    font-size: 0.69rem;
+}
 
-        /* Top Control Bar */
-        .lab-control-box {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 10px;
-            padding: 14px 18px 8px 18px;
-            margin-bottom: 16px;
-        }
+div[data-testid="stPlotlyChart"] {
+    background: #111114;
+    border: 1px solid #27272A;
+    border-radius: 8px;
+    padding: 8px 10px 4px 10px;
+    transition: border-color 0.15s ease;
+}
+div[data-testid="stPlotlyChart"]:hover {
+    border-color: #3F3F46;
+}
 
-        /* Cards KPI Scientific Slate */
-        .lab-kpi {
-            background: #FFFFFF;
-            border: 1px solid #CBD5E1;
-            border-top: 3px solid var(--accent, #2563EB);
-            border-radius: 8px;
-            padding: 15px 17px;
-            height: 100%;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
-        }
+.stButton > button[kind="primary"] {
+    background-color: #3B82F6 !important;
+    color: #FAFAFA !important;
+    font-weight: 600 !important;
+    border: 1px solid #3B82F6 !important;
+    border-radius: 6px !important;
+    font-size: 0.82rem !important;
+    transition: all 0.15s ease !important;
+}
+.stButton > button[kind="primary"]:hover {
+    background-color: #2563EB !important;
+    border-color: #60A5FA !important;
+}
+.stButton > button[kind="secondary"], .stDownloadButton > button {
+    background-color: #111114 !important;
+    color: #FAFAFA !important;
+    border: 1px solid #27272A !important;
+    border-radius: 6px !important;
+    font-weight: 500 !important;
+    font-size: 0.81rem !important;
+    transition: border-color 0.15s ease !important;
+}
+.stButton > button[kind="secondary"]:hover, .stDownloadButton > button:hover {
+    border-color: #3F3F46 !important;
+    background-color: #18181B !important;
+}
 
-        .lab-kpi-label {
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: #334155;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
+.stTabs [data-baseweb="tab-list"] {
+    gap: 6px;
+    border-bottom: 1px solid #27272A;
+}
+.stTabs [data-baseweb="tab"] {
+    background: transparent;
+    padding: 8px 14px;
+    color: #71717A;
+    font-weight: 500;
+    font-size: 0.84rem;
+}
+.stTabs [aria-selected="true"] {
+    color: #FAFAFA !important;
+    border-bottom: 2px solid #3B82F6 !important;
+}
 
-        .lab-kpi-value {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 1.7rem;
-            font-weight: 700;
-            color: #0F172A;
-            line-height: 1.15;
-            margin-bottom: 4px;
-        }
+.katex, .katex * {
+    color: #FAFAFA !important;
+}
 
-        .lab-kpi-sub {
-            font-size: 0.79rem;
-            color: #475569;
-        }
-
-        .lab-panel {
-            background: #FFFFFF;
-            border: 1px solid #CBD5E1;
-            border-radius: 8px;
-            padding: 16px 18px;
-            margin-bottom: 12px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        }
-
-        .lab-panel-title {
-            font-size: 0.76rem;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            color: #2563EB;
-            margin-bottom: 6px;
-        }
-
-        .lab-badge {
-            display: inline-block;
-            padding: 2px 9px;
-            border-radius: 4px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.73rem;
-            font-weight: 600;
-        }
-
-        /* Botão primário Azul Cobalto */
-        .stButton > button[kind="primary"] {
-            background-color: #2563EB;
-            color: #FFFFFF;
-            font-weight: 600;
-            border: 1px solid #1D4ED8;
-            border-radius: 6px;
-        }
-
-        .stButton > button[kind="primary"]:hover {
-            background-color: #1D4ED8;
-            color: #FFFFFF;
-        }
-
-        .stDownloadButton > button {
-            background-color: #FFFFFF;
-            color: #0F172A;
-            border: 1px solid #CBD5E1;
-            border-radius: 6px;
-            font-weight: 500;
-        }
-
-        /* Abas Scientific Slate */
-        .stTabs [data-baseweb="tab-list"] {
-            gap: 6px;
-            border-bottom: 1px solid #CBD5E1;
-        }
-
-        .stTabs [data-baseweb="tab"] {
-            background: transparent;
-            padding: 9px 16px;
-            color: #475569;
-            font-weight: 600;
-            font-size: 0.88rem;
-        }
-
-        .stTabs [aria-selected="true"] {
-            color: #0F172A !important;
-            border-bottom: 2.5px solid #2563EB !important;
-        }
-
-        /* Melhora contraste dos rótulos de widgets sobre fundo claro */
-        label, .stMarkdown p, .stCaption {
-            color: #1E293B;
-        }
-        </style>
-        """,
+@media (max-width: 768px) {
+    .ib-log-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}
+</style>
+""",
         unsafe_allow_html=True,
     )
 
 
-def render_kpi_card(label: str, value: str, subtitle: str, accent: str) -> None:
-    """Renderiza card KPI limpo em fundo branco com borda superior colorida."""
+def _badge_html(label: str, tone: str = "info", dot: bool = True) -> str:
+    cls = f"ib-badge ib-badge-{tone}"
+    dot_el = '<span class="ib-dot"></span>' if dot else ""
+    return f'<span class="{cls}">{dot_el}{html.escape(label)}</span>'
+
+
+def render_kpi_card(label: str, value: str, subtitle: str) -> None:
+    """Renderiza card KPI minimalista Obsidian."""
     st.markdown(
-        f"""
-        <div class="lab-kpi" style="--accent: {accent};">
-            <div class="lab-kpi-label">{label}</div>
-            <div class="lab-kpi-value">{value}</div>
-            <div class="lab-kpi-sub">{subtitle}</div>
-        </div>
-        """,
+        f'<div class="ib-kpi">'
+        f'<div class="ib-kpi-label">{html.escape(label)}</div>'
+        f'<div class="ib-kpi-value">{html.escape(value)}</div>'
+        f'<div class="ib-kpi-sub">{html.escape(subtitle)}</div>'
+        f"</div>",
         unsafe_allow_html=True,
     )
 
 
-def apply_scientific_plotly_theme(fig: go.Figure, height: int = 370) -> go.Figure:
-    """Estilo Plotly científico claro (`plotly_white`) com alto contraste de leitura."""
+def render_assessment_card(
+    title: str,
+    score: int,
+    badge_text: str,
+    tone: str,
+    factors: List[Tuple[str, str, str]],
+) -> None:
+    """Renderiza card estilo IntelBase 'Assessment & Why This Score'."""
+    bar_color = (
+        COLORS["safe_solid"]
+        if tone == "safe"
+        else COLORS["warn_solid"]
+        if tone == "warn"
+        else COLORS["crit_solid"]
+        if tone == "crit"
+        else COLORS["accent"]
+    )
+    clamped = max(0, min(100, int(score)))
+    rows_html = "".join(
+        f'<div class="ib-factor-row">'
+        f'<span class="ib-delta ib-delta-{d_tone}">{html.escape(delta)}</span>'
+        f"<span>{desc_html}</span>"
+        f"</div>"
+        for delta, d_tone, desc_html in factors
+    )
+    st.markdown(
+        f'<div class="ib-assess-card">'
+        f'<div class="ib-assess-head">'
+        f'<span class="ib-assess-title">{html.escape(title)}</span>'
+        f"{_badge_html(badge_text, tone=tone)}"
+        f"</div>"
+        f'<div class="ib-assess-score-row">'
+        f'<span class="ib-assess-score">{clamped}</span>'
+        f'<span class="ib-assess-denom">/ 100</span>'
+        f"</div>"
+        f'<div class="ib-bar-track"><div class="ib-bar-fill" style="width:{clamped}%;background:{bar_color};"></div></div>'
+        f'<div class="ib-why-header">Why this score · Breakdown</div>'
+        f'<div class="ib-factor-list">{rows_html}</div>'
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def render_audit_timeline(title: str, subtitle: str, events: List[Tuple[str, str, str, str, str]]) -> None:
+    """Renderiza linhas estruturadas estilo log de inteligência."""
+    rows = "".join(
+        f'<div class="ib-log-row">'
+        f'<span class="ib-log-ts">{html.escape(ts)}</span>'
+        f'<span>{_badge_html(cat, tone=tone, dot=False)}</span>'
+        f'<div><span class="ib-log-title">{html.escape(ev_title)}</span>'
+        f'<span class="ib-log-detail">{detail_html}</span></div>'
+        f"</div>"
+        for ts, cat, tone, ev_title, detail_html in events
+    )
+    st.markdown(
+        f'<div class="ib-panel">'
+        f'<div class="ib-section-title"><span>{html.escape(title)}</span>'
+        f'<span style="color:#71717A;font-size:0.68rem;">{html.escape(subtitle)}</span></div>'
+        f'<div class="ib-log-list">{rows}</div>'
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def apply_obsidian_plotly_theme(fig: go.Figure, height: int = 370) -> go.Figure:
+    """Estilo Plotly 100% transparente com linhas de grade #1F1F23 e tooltips #18181B."""
     fig.update_layout(
-        template="plotly_white",
+        template="plotly_dark",
         height=height,
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
-        font=dict(family="Inter, sans-serif", color="#0F172A", size=12.5),
-        margin=dict(l=20, r=22, t=54, b=28),
-        title_font=dict(size=14.5, color="#0F172A"),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Inter, sans-serif", color=COLORS["secondary"], size=11.5),
+        margin=dict(l=18, r=20, t=46, b=26),
+        title_font=dict(family="Inter, sans-serif", size=13, color=COLORS["text"]),
+        hoverlabel=dict(
+            bgcolor="#18181B",
+            bordercolor="#27272A",
+            font=dict(family="JetBrains Mono, monospace", size=11.5, color="#FAFAFA"),
+        ),
         legend=dict(
-            bgcolor="rgba(255,255,255,0.92)",
-            bordercolor="#E2E8F0",
-            borderwidth=1,
+            bgcolor="rgba(0,0,0,0)",
             orientation="h",
             yanchor="bottom",
             y=1.02,
             xanchor="right",
             x=1.0,
-            font=dict(size=11.5, color="#1E293B"),
+            font=dict(size=11, color=COLORS["secondary"]),
         ),
     )
     fig.update_xaxes(
         showgrid=False,
-        linecolor="#94A3B8",
-        tickfont=dict(color="#1E293B", size=11.5),
-        title_font=dict(color="#0F172A", size=12),
+        zeroline=False,
+        linecolor="#27272A",
+        tickfont=dict(family="JetBrains Mono, monospace", color=COLORS["secondary"], size=10.5),
     )
     fig.update_yaxes(
         showgrid=True,
-        gridcolor="#E2E8F0",
-        linecolor="#94A3B8",
-        tickfont=dict(color="#1E293B", size=11.5),
-        title_font=dict(color="#0F172A", size=12),
+        gridcolor=COLORS["grid"],
+        zeroline=False,
+        linecolor="#27272A",
+        tickfont=dict(family="JetBrains Mono, monospace", color=COLORS["secondary"], size=10.5),
     )
     return fig
 
@@ -336,21 +651,19 @@ def build_tipping_point_chart(tipping_data: Dict[str, Any]) -> go.Figure:
         sub = sweep_df[sweep_df["algorithm"] == algo]
         if sub.empty:
             continue
-        color = ALGO_COLORS.get(algo, SLATE["cobalt"])
+        color = ALGO_COLORS.get(algo, COLORS["accent_light"])
         curve = poly_curves[algo]
 
-        # Linha polinomial ajustada
         fig.add_trace(
             go.Scatter(
                 x=curve["x_loss_pct"],
                 y=curve["y_fitted_p95_ms"],
                 mode="lines",
                 name=algo,
-                line=dict(color=color, width=2.6 if "ML-" in algo else 2.0),
-                hovertemplate=f"<b>{algo} (Regressão Polinomial)</b><br>Perda: %{{x:.1f}}%<br>p95 ajustado: <b>%{{y:.0f}} ms</b><extra></extra>",
+                line=dict(color=color, width=2.5 if "ML-" in algo else 1.9),
+                hovertemplate=f"<b>{algo} (Fit Polinomial)</b><br>Perda: %{{x:.1f}}%<br>p95: <b>%{{y:.0f}} ms</b><extra></extra>",
             )
         )
-        # Pontos medidos Monte Carlo
         fig.add_trace(
             go.Scatter(
                 x=sub["loss_pct"],
@@ -358,24 +671,24 @@ def build_tipping_point_chart(tipping_data: Dict[str, Any]) -> go.Figure:
                 mode="markers",
                 name=f"{algo} (MC)",
                 showlegend=False,
-                marker=dict(size=6, color=color, opacity=0.75),
+                marker=dict(size=6, color=color, opacity=0.8),
                 hovertemplate=f"<b>{algo} (Monte Carlo)</b><br>Perda: %{{x:.0f}}%<br>p95 medido: <b>%{{y:.0f}} ms</b><extra></extra>",
             )
         )
 
     fig.add_hline(
         y=sla_ms,
-        line_dash="dash",
-        line_color=SLATE["crimson"],
-        line_width=1.8,
-        annotation_text=f"Limite Crítico SLA ({sla_ms:.0f} ms)",
-        annotation_font=dict(color=SLATE["crimson"], size=11),
+        line_dash="dot",
+        line_color=COLORS["crit_solid"],
+        line_width=1.6,
+        annotation_text=f"SLA Critical Limit ({sla_ms:.0f} ms)",
+        annotation_font=dict(family="JetBrains Mono, monospace", color=COLORS["crit"], size=10.5),
     )
 
-    fig.update_layout(title="Curvas de Degradação & Ponto de Ruptura (Latência p95 vs. Perda de Pacotes)")
-    fig = apply_scientific_plotly_theme(fig, height=390)
-    fig.update_xaxes(title_text="Perda de Pacotes no Canal (%)", range=[-0.3, 20.5])
-    fig.update_yaxes(title_text="Latência Total do Handshake p95 (ms)")
+    fig.update_layout(title="Curvas de Degradação Estocástica & Ponto de Ruptura (Latência p95 × Perda %)")
+    fig = apply_obsidian_plotly_theme(fig, height=385)
+    fig.update_xaxes(title_text="Taxa de Perda de Pacotes no Canal (%)", range=[-0.3, 20.5])
+    fig.update_yaxes(title_text="Handshake Total p95 (ms)")
     return fig
 
 
@@ -391,7 +704,7 @@ def build_distribution_chart(samples_df: pd.DataFrame, chart_kind: str = "Violin
             category_orders={"algorithm": order},
             color_discrete_map=ALGO_COLORS,
             points="outliers",
-            title="Distribuição de Latência Monte Carlo (Boxplot)",
+            title="Distribuição Estocástica de Handshake Monte Carlo (Boxplot)",
             labels={"algorithm": "", "latency_ms": "Latência Total (ms)"},
         )
     else:
@@ -404,31 +717,32 @@ def build_distribution_chart(samples_df: pd.DataFrame, chart_kind: str = "Violin
             color_discrete_map=ALGO_COLORS,
             box=True,
             points=False,
-            title="Distribuição de Latência Monte Carlo (Violin Plot)",
+            title="Densidade de Cauda Longa Monte Carlo (Violin Plot)",
             labels={"algorithm": "", "latency_ms": "Latência Total (ms)"},
         )
     fig.update_layout(showlegend=False)
-    return apply_scientific_plotly_theme(fig, height=390)
+    return apply_obsidian_plotly_theme(fig, height=380)
 
 
 def build_fragmentation_chart(summary_df: pd.DataFrame) -> go.Figure:
-    """Comparativo de fragmentos MTU (k) e probabilidade analítica de sucesso (1-p)^k."""
+    """Comparativo de fragmentos MTU (k)."""
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
             name="Fragmentos MTU (k)",
             x=summary_df["algorithm"],
             y=summary_df["mtu_fragments"],
-            marker_color=[ALGO_COLORS.get(a, SLATE["cobalt"]) for a in summary_df["algorithm"]],
-            text=[f"{int(k)} pkt" for k in summary_df["mtu_fragments"]],
+            marker_color=[ALGO_COLORS.get(a, COLORS["accent_light"]) for a in summary_df["algorithm"]],
+            marker_line_width=0,
+            text=[f"k={int(k)} pkt" for k in summary_df["mtu_fragments"]],
             textposition="outside",
-            textfont=dict(family="JetBrains Mono, monospace", size=11),
-            hovertemplate="<b>%{x}</b><br>Fragmentos IP (MTU 1500B): <b>%{y}</b><extra></extra>",
+            textfont=dict(family="JetBrains Mono, monospace", size=11, color=COLORS["text"]),
+            hovertemplate="<b>%{x}</b><br>Quadros IP (MTU 1500 B): <b>%{y}</b><extra></extra>",
         )
     )
-    fig.update_layout(title="Fragmentação de Payload por Algoritmo (MTU = 1500 B)", showlegend=False)
-    fig = apply_scientific_plotly_theme(fig, height=320)
-    fig.update_yaxes(title_text="Nº de Pacotes IP (k)", range=[0, max(5, int(summary_df["mtu_fragments"].max()) + 1.2)])
+    fig.update_layout(title="Amplificação por Fragmentação IP (MTU = 1500 B)", showlegend=False)
+    fig = apply_obsidian_plotly_theme(fig, height=320)
+    fig.update_yaxes(title_text="Fragmentos IP (k)", range=[0, max(5, int(summary_df["mtu_fragments"].max()) + 1.3)])
     return fig
 
 
@@ -439,24 +753,25 @@ def build_first_try_prob_chart(summary_df: pd.DataFrame) -> go.Figure:
             x=summary_df["algorithm"],
             y=summary_df["first_try_success_pct"],
             marker_color=[
-                SLATE["emerald"] if v >= 85 else SLATE["amber"] if v >= 65 else SLATE["crimson"]
+                COLORS["safe_solid"] if v >= 85 else COLORS["warn_solid"] if v >= 65 else COLORS["crit_solid"]
                 for v in summary_df["first_try_success_pct"]
             ],
+            marker_line_width=0,
             text=[f"{v:.1f}%" for v in summary_df["first_try_success_pct"]],
             textposition="outside",
-            textfont=dict(family="JetBrains Mono, monospace", size=11),
-            hovertemplate="<b>%{x}</b><br>P(sucesso 1ª tentativa): <b>%{y:.1f}%</b><extra></extra>",
+            textfont=dict(family="JetBrains Mono, monospace", size=11, color=COLORS["text"]),
+            hovertemplate="<b>%{x}</b><br>P(entrega 1ª tentativa): <b>%{y:.1f}%</b><extra></extra>",
         )
     )
-    fig.update_layout(title="Probabilidade de Entrega sem Retransmissão — (1 − p)ᵏ", showlegend=False)
-    fig = apply_scientific_plotly_theme(fig, height=320)
+    fig.update_layout(title="Probabilidade Analítica sem Retransmissão — (1 − p)ᵏ", showlegend=False)
+    fig = apply_obsidian_plotly_theme(fig, height=320)
     fig.update_yaxes(title_text="Probabilidade (%)", range=[0, 114])
     return fig
 
 
 @st.cache_resource
 def get_measured_primitives():
-    """Executa uma medição inicial das primitivas em CPU (cacheada para responsividade)."""
+    """Executa medição inicial das primitivas em CPU (cacheada para responsividade)."""
     return run_crypto_benchmarks(rounds=8)
 
 
@@ -466,93 +781,84 @@ def main() -> None:
         page_title="Chaos Crypto Bench | PQC Tactical Channel Telemetry Lab",
         page_icon="📡",
         layout="wide",
-        initial_sidebar_state="collapsed",
+        initial_sidebar_state="expanded",
     )
-    inject_scientific_slate_theme()
+    inject_intelbase_theme()
 
     primitives = get_measured_primitives()
     exec_mode = get_pqc_execution_mode()
 
-    st.markdown(
-        f"""
-        <div class="lab-banner">
-            <div>
-                <h1 class="lab-title">Chaos Crypto Bench <span class="lab-tag">NIST FIPS 203 / 204</span></h1>
-                <p class="lab-sub">Benchmark estocástico de Criptografia Pós-Quântica vs. Clássica em enlaces degradados</p>
-            </div>
-            <div class="lab-mode-pill">PQC ENGINE · {exec_mode}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # ------------------------------------------------------------------
-    # BARRA DE CONTROLE SUPERIOR (TOP CONTROL BAR)
-    # ------------------------------------------------------------------
     if "selected_profile_name" not in st.session_state:
         st.session_state["selected_profile_name"] = "Rádio Tático / Drone (EW)"
     if "suite_result" not in st.session_state:
         st.session_state["suite_result"] = None
 
-    with st.container():
-        c1, c2, c3, c4, c5 = st.columns([1.45, 1.0, 1.0, 1.0, 1.15])
-        with c1:
-            profile_name = st.selectbox(
-                "Perfil de Enlace Tático",
-                options=list(LINK_PROFILES.keys()),
-                index=list(LINK_PROFILES.keys()).index(st.session_state["selected_profile_name"]),
-            )
-            profile: LinkProfile = LINK_PROFILES[profile_name]
-            profile_changed = profile_name != st.session_state["selected_profile_name"]
-            if profile_changed:
-                st.session_state["selected_profile_name"] = profile_name
-                st.session_state["loss_slider"] = profile.default_loss_pct
-                st.session_state["jitter_slider"] = profile.default_jitter_ms
+    with st.sidebar:
+        st.markdown(
+            '<div style="padding-bottom:6px;">'
+            '<span class="ib-brand-kicker">INTELBASE // MODULE 04</span>'
+            '<div style="font-size:1.15rem;font-weight:700;color:#FAFAFA;letter-spacing:-0.02em;">Chaos Crypto Bench</div>'
+            '<div class="mono" style="font-size:0.72rem;color:#71717A;">NIST FIPS 203/204 Tactical Stress</div>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        st.divider()
 
-        with c2:
-            loss_pct = st.slider(
-                "Perda de Pacotes (%)",
-                min_value=0.0,
-                max_value=25.0,
-                value=float(st.session_state.get("loss_slider", profile.default_loss_pct)),
-                step=0.5,
-                key="loss_slider",
-            )
-        with c3:
-            jitter_ms = st.slider(
-                "Jitter Gamma (ms)",
-                min_value=0.0,
-                max_value=120.0,
-                value=float(st.session_state.get("jitter_slider", profile.default_jitter_ms)),
-                step=1.0,
-                key="jitter_slider",
-            )
-        with c4:
-            n_sims = st.slider(
-                "Simulações Monte Carlo (N)",
-                min_value=100,
-                max_value=1000,
-                value=350,
-                step=50,
-            )
-        with c5:
-            sla_limit_ms = st.number_input(
-                "SLA Crítico (ms)",
-                min_value=200,
-                max_value=3000,
-                value=1000,
-                step=100,
-            )
-            run_clicked = st.button("⚡ Executar Simulação Monte Carlo", type="primary", width="stretch")
+        st.markdown("##### Parâmetros do Canal Degradado")
+        profile_name = st.selectbox(
+            "Perfil de Enlace",
+            options=list(LINK_PROFILES.keys()),
+            index=list(LINK_PROFILES.keys()).index(st.session_state["selected_profile_name"]),
+        )
+        profile: LinkProfile = LINK_PROFILES[profile_name]
+        if profile_name != st.session_state["selected_profile_name"]:
+            st.session_state["selected_profile_name"] = profile_name
+            st.session_state["loss_slider"] = profile.default_loss_pct
+            st.session_state["jitter_slider"] = profile.default_jitter_ms
 
-    st.caption(
-        f"**Enlace ativo:** {profile.name} — RTT base `{profile.base_rtt_ms:.0f} ms` · "
-        f"Banda `{profile.bandwidth_mbps:.0f} Mbps` · MTU `{profile.mtu_bytes} B` · "
-        f"Correlação de rajada Gilbert-Elliott `{profile.burst_correlation:.2f}`"
-    )
+        loss_pct = st.slider(
+            "Perda de Pacotes (%)",
+            min_value=0.0,
+            max_value=25.0,
+            value=float(st.session_state.get("loss_slider", profile.default_loss_pct)),
+            step=0.5,
+            key="loss_slider",
+        )
+        jitter_ms = st.slider(
+            "Jitter Gamma (ms)",
+            min_value=0.0,
+            max_value=120.0,
+            value=float(st.session_state.get("jitter_slider", profile.default_jitter_ms)),
+            step=1.0,
+            key="jitter_slider",
+        )
+
+        st.divider()
+        st.markdown("##### Motor Monte Carlo & SLA")
+        n_sims = st.slider(
+            "Rodadas Monte Carlo (N)",
+            min_value=100,
+            max_value=1000,
+            value=350,
+            step=50,
+        )
+        sla_limit_ms = st.number_input(
+            "Limiar Crítico SLA p95 (ms)",
+            min_value=200,
+            max_value=3000,
+            value=1000,
+            step=100,
+        )
+        run_clicked = st.button("Executar Simulação Monte Carlo", type="primary", width="stretch")
+
+        st.divider()
+        st.caption(
+            f"RTT base `{profile.base_rtt_ms:.0f} ms` · Banda `{profile.bandwidth_mbps:.0f} Mbps` · "
+            f"MTU `{profile.mtu_bytes} B` · Rajada Gilbert-Elliott `ρ = {profile.burst_correlation:.2f}`"
+        )
 
     if run_clicked or st.session_state["suite_result"] is None:
-        with st.spinner("Executando rodadas Monte Carlo, Bootstrap IC 95% e teste Mann-Whitney U..."):
+        with st.spinner("Simulando canal Gilbert-Elliott, Bootstrap IC 95% e teste Mann-Whitney U..."):
             st.session_state["suite_result"] = run_monte_carlo_suite(
                 primitives=primitives,
                 profile=profile,
@@ -570,7 +876,6 @@ def main() -> None:
     hyp_tests: List[Dict[str, Any]] = suite["hypothesis_tests"]
     tipping = suite["tipping"]
 
-    # Extrai métricas-chave para os 4 KPIs
     row_x25519 = summary_df[summary_df["algorithm"] == "X25519"].iloc[0]
     row_ecdsa = summary_df[summary_df["algorithm"] == "ECDSA-P256"].iloc[0]
     row_mlkem = summary_df[summary_df["algorithm"] == "ML-KEM-768"].iloc[0]
@@ -585,13 +890,168 @@ def main() -> None:
 
     mwu_sig = next((t for t in hyp_tests if t["pair"] == "ML-DSA-65 vs. ECDSA-P256"), hyp_tests[0])
     tipping_mldsa = tipping["tipping_points"].get("ML-DSA-65")
-    tipping_display = f"{tipping_mldsa:.1f}% perda" if tipping_mldsa is not None else "> 20% (Estável)"
+    tipping_display = f"{tipping_mldsa:.1f}% loss" if tipping_mldsa is not None else "> 20% (Stable)"
+
+    sla_val = float(suite["sla_limit_ms"])
+    if float(row_mldsa["p95_ms"]) > sla_val:
+        hdr_tone, hdr_badge = "crit", "ML-DSA-65 SLA BREACHED"
+    elif float(row_mldsa["p95_ms"]) > sla_val * 0.75:
+        hdr_tone, hdr_badge = "warn", "NEAR SLA TIPPING POINT"
+    else:
+        hdr_tone, hdr_badge = "safe", "ALL PRIMITIVES WITHIN SLA"
+
+    # ------------------------------------------------------------------
+    # 1. TOP TARGET / ENTITY HEADER BAR
+    # ------------------------------------------------------------------
+    run_ts = st.session_state.get("run_ts", "")
+    st.markdown(
+        f'<div class="ib-entity-bar">'
+        f'<div class="ib-entity-top">'
+        f"<div>"
+        f'<span class="ib-brand-kicker">CHAOS CRYPTO BENCH v1.0 // STOCHASTIC PQC TELEMETRY LAB</span>'
+        f'<h1 class="ib-entity-title"><span class="mono">{html.escape(profile.name)}</span>'
+        f'{_badge_html(hdr_badge, tone=hdr_tone)}</h1>'
+        f"</div>"
+        f'<div>{_badge_html(f"ENGINE: {exec_mode}", tone="info", dot=False)}</div>'
+        f"</div>"
+        f'<div class="ib-entity-meta-row">'
+        f'<div class="ib-meta-item"><span class="ib-meta-label">Target</span><span class="ib-meta-val">{html.escape(profile.name)} (loss {loss_pct:.1f}% · jitter {jitter_ms:.0f}ms)</span></div>'
+        f'<div class="ib-meta-item"><span class="ib-meta-label">Engine</span><span class="ib-meta-val">Gilbert-Elliott 2-State Markov + Bootstrap</span></div>'
+        f'<div class="ib-meta-item"><span class="ib-meta-label">Sample Size</span><span class="ib-meta-val">N={n_sims} MC × 5 primitives ({n_sims*5} handshakes)</span></div>'
+        f'<div class="ib-meta-item"><span class="ib-meta-label">SLA Threshold</span><span class="ib-meta-val">{sla_val:.0f} ms (p95)</span></div>'
+        f'<div class="ib-meta-item"><span class="ib-meta-label">Timestamp</span><span class="ib-meta-val">{html.escape(run_ts)}</span></div>'
+        f"</div>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+    # ------------------------------------------------------------------
+    # 4. PÍLULAS DE PROTOCOLOS / PRIMITIVAS CRIPTOGRÁFICAS
+    # ------------------------------------------------------------------
+    pills: List[str] = []
+    for _, srow in summary_df.iterrows():
+        alg = str(srow["algorithm"])
+        c_dot = ALGO_COLORS.get(alg, COLORS["accent_light"])
+        pills.append(
+            f'<span class="ib-pill"><span style="color:{c_dot};">●</span>{html.escape(alg)}'
+            f'<span class="ib-pill-count">{int(srow["handshake_wire_bytes"])}B · k={int(srow["mtu_fragments"])}</span></span>'
+        )
+    st.markdown(
+        f'<div style="margin-bottom:14px;"><div class="ib-pill-wrap">{"".join(pills)}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+    # ------------------------------------------------------------------
+    # 2. CARDS DE "ASSESSMENT & WHY THIS SCORE"
+    # ------------------------------------------------------------------
+    # Card 1: Viabilidade Operacional ML-KEM-768 (FIPS 203)
+    kem_prob = float(row_mlkem["first_try_success_pct"])
+    kem_ret_pen = int(round(min(38.0, float(row_mlkem["retrans_rate_pct"]) * 0.65)))
+    kem_sla_ratio = float(row_mlkem["p95_ms"]) / max(1.0, sla_val)
+    kem_sla_pen = int(round(min(45.0, max(0.0, (kem_sla_ratio - 0.35) * 55.0))))
+    kem_score = max(0, min(100, 96 - kem_ret_pen - kem_sla_pen))
+    kem_tone = "safe" if kem_score >= 70 else "warn" if kem_score >= 45 else "crit"
+    kem_badge = "RESILIENTE" if kem_tone == "safe" else "DEGRADAÇÃO MODERADA" if kem_tone == "warn" else "CRÍTICO"
+    kem_factors = [
+        (
+            "+48",
+            "pos",
+            f'KEM híbrido/puro <span class="mono">FIPS 203</span> (<span class="mono">{int(row_mlkem["pk_bytes"])}+{int(row_mlkem["artifact_bytes"])} B</span>)',
+        ),
+        (
+            f"k={int(row_mlkem['mtu_fragments'])} pkt",
+            "info" if int(row_mlkem["mtu_fragments"]) <= 2 else "warn",
+            f'Entrega sem retransmissão <span class="mono">(1-p)^k = {kem_prob:.1f}%</span>',
+        ),
+        (
+            f"-{kem_ret_pen}",
+            "pos" if kem_ret_pen <= 10 else "warn",
+            f'Taxa de retransmissão <span class="mono">{row_mlkem["retrans_rate_pct"]:.1f}%</span> sob rajadas',
+        ),
+        (
+            f"-{kem_sla_pen}",
+            "pos" if float(row_mlkem["p95_ms"]) <= sla_val else "neg",
+            f'Cauda <span class="mono">p95 = {row_mlkem["p95_ms"]:.0f} ms</span> vs. SLA <span class="mono">{sla_val:.0f} ms</span>',
+        ),
+    ]
+
+    # Card 2: Estabilidade de Assinatura ML-DSA-65 (FIPS 204)
+    dsa_prob = float(row_mldsa["first_try_success_pct"])
+    dsa_ret_pen = int(round(min(45.0, float(row_mldsa["retrans_rate_pct"]) * 0.75)))
+    dsa_sla_ratio = float(row_mldsa["p95_ms"]) / max(1.0, sla_val)
+    dsa_sla_pen = int(round(min(48.0, max(0.0, (dsa_sla_ratio - 0.35) * 60.0))))
+    dsa_score = max(0, min(100, 94 - dsa_ret_pen - dsa_sla_pen))
+    dsa_tone = "safe" if dsa_score >= 70 else "warn" if dsa_score >= 42 else "crit"
+    dsa_badge = "ESTÁVEL" if dsa_tone == "safe" else "SENSÍVEL A MTU" if dsa_tone == "warn" else "RUPTURA SLA"
+    p_str = f"{mwu_sig['p_value']:.2e}" if mwu_sig["p_value"] < 0.001 else f"{mwu_sig['p_value']:.4f}"
+    dsa_factors = [
+        (
+            f"{sig_overhead_x:.1f}×",
+            "warn",
+            f'Payload <span class="mono">5261 B</span> vs. <span class="mono">128 B</span> (<span class="mono">ECDSA-P256</span>)',
+        ),
+        (
+            f"-{dsa_ret_pen}",
+            "neg" if dsa_ret_pen >= 22 else "warn",
+            f'Amplificação <span class="mono">k={int(row_mldsa["mtu_fragments"])}</span> quadros (<span class="mono">(1-p)⁴ = {dsa_prob:.1f}%</span>)',
+        ),
+        (
+            f"-{dsa_sla_pen}",
+            "neg" if float(row_mldsa["p95_ms"]) > sla_val else "pos",
+            f'Ruptura SLA em <span class="mono">{tipping_display}</span> (<span class="mono">p95 = {row_mldsa["p95_ms"]:.0f} ms</span>)',
+        ),
+        (
+            "H0 REJ" if mwu_sig["significant"] else "H0 OK",
+            "neg" if mwu_sig["significant"] else "pos",
+            f'Mann-Whitney U <span class="mono">p = {p_str}</span> vs. ECDSA',
+        ),
+    ]
+
+    # Card 3: Severidade Estocástica do Enlace
+    loss_pts = int(round(min(50.0, loss_pct * 2.4)))
+    jit_pts = int(round(min(25.0, jitter_ms * 0.25)))
+    burst_pts = int(round(profile.burst_correlation * 25.0))
+    sev_score = max(0, min(100, loss_pts + jit_pts + burst_pts))
+    sev_tone = "crit" if sev_score >= 65 else "warn" if sev_score >= 30 else "safe"
+    sev_badge = "CANAL HOSTIL / EW" if sev_tone == "crit" else "DEGRADADO" if sev_tone == "warn" else "NOMINAL"
+    sev_factors = [
+        (
+            f"+{loss_pts}",
+            "neg" if loss_pct >= 10 else "warn" if loss_pct > 2 else "pos",
+            f'Taxa média de perda <span class="mono">p = {loss_pct:.1f}%</span> configurada no canal',
+        ),
+        (
+            f"+{burst_pts}",
+            "warn" if profile.burst_correlation >= 0.3 else "info",
+            f'Memória de rajada Markov Gilbert-Elliott <span class="mono">ρ = {profile.burst_correlation:.2f}</span>',
+        ),
+        (
+            f"+{jit_pts}",
+            "info",
+            f'Jitter Gamma <span class="mono">±{jitter_ms:.0f} ms</span> sobre RTT <span class="mono">{profile.base_rtt_ms:.0f} ms</span>',
+        ),
+        (
+            f"IC 95%",
+            "pos",
+            f'<span class="mono">[{row_mldsa["ci95_low_ms"]:.0f}, {row_mldsa["ci95_high_ms"]:.0f}] ms</span> mediana ML-DSA',
+        ),
+    ]
+
+    ac1, ac2, ac3 = st.columns(3)
+    with ac1:
+        render_assessment_card("Resiliência ML-KEM-768 (FIPS 203)", kem_score, kem_badge, kem_tone, kem_factors)
+    with ac2:
+        render_assessment_card("Estabilidade ML-DSA-65 (FIPS 204)", dsa_score, dsa_badge, dsa_tone, dsa_factors)
+    with ac3:
+        render_assessment_card("Severidade Estocástica do Canal", sev_score, sev_badge, sev_tone, sev_factors)
+
+    st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
     tab_stress, tab_frag, tab_method = st.tabs(
         [
-            "Stress Test & Curva de Ruptura",
-            "Fragmentação MTU & Inferência Estatística",
-            "Metodologia Matemática",
+            "Curva de Ruptura & Densidade Monte Carlo",
+            "Fragmentação MTU & Inferência Mann-Whitney",
+            "Audit Log & Formulação Estocástica",
         ]
     )
 
@@ -602,43 +1062,34 @@ def main() -> None:
         k1, k2, k3, k4 = st.columns(4)
         with k1:
             render_kpi_card(
-                label="Overhead PQC vs. Clássico",
-                value=f"{sig_overhead_x:.1f}×",
-                subtitle=f"ML-DSA-65 vs ECDSA · ML-KEM-768 vs X25519: {kem_overhead_x:.1f}×",
-                accent=SLATE["cobalt"],
+                "Overhead Assinatura PQC",
+                f"{sig_overhead_x:.1f}×",
+                f"KEM ML-KEM vs X25519: {kem_overhead_x:.1f}×",
             )
         with k2:
             render_kpi_card(
-                label="Latência p95 · ML-KEM-768",
-                value=f"{row_mlkem['p95_ms']:.0f} ms",
-                subtitle=f"Mediana p50: {row_mlkem['p50_ms']:.0f} ms · Retransm.: {row_mlkem['retrans_rate_pct']:.1f}%",
-                accent=SLATE["cyan"],
+                "Handshake p95 · ML-KEM-768",
+                f"{row_mlkem['p95_ms']:.0f} ms",
+                f"p50: {row_mlkem['p50_ms']:.0f} ms · Retrans: {row_mlkem['retrans_rate_pct']:.1f}%",
             )
         with k3:
-            p_str = f"{mwu_sig['p_value']:.2e}" if mwu_sig["p_value"] < 0.001 else f"{mwu_sig['p_value']:.4f}"
-            sig_tag = "Significativo (p < 0.05)" if mwu_sig["significant"] else "Não significativo (p ≥ 0.05)"
             render_kpi_card(
-                label="Mann-Whitney U (ML-DSA vs ECDSA)",
-                value=f"p = {p_str}",
-                subtitle=sig_tag,
-                accent=SLATE["amber"] if mwu_sig["significant"] else SLATE["emerald"],
+                "Mann-Whitney (ML-DSA vs ECDSA)",
+                f"p = {p_str}",
+                "Rejeita H0 (α=0.05)" if mwu_sig["significant"] else "Não rejeita H0",
             )
         with k4:
             render_kpi_card(
-                label="Ponto de Ruptura SLA (ML-DSA-65)",
-                value=tipping_display,
-                subtitle=f"Limiar crítico configurado: {suite['sla_limit_ms']:.0f} ms (p95)",
-                accent=SLATE["crimson"] if tipping_mldsa is not None and tipping_mldsa <= 10.0 else SLATE["cobalt"],
+                "Tipping Point SLA (ML-DSA-65)",
+                tipping_display,
+                f"Limite SLA p95: {sla_val:.0f} ms",
             )
 
-        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
-
-        # Gráfico principal: Curvas de Degradação vs Perda de Pacotes
+        st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
         st.plotly_chart(build_tipping_point_chart(tipping), width="stretch")
 
-        # Violin Plot / Boxplot
         dist_kind = st.radio(
-            "Formato da Distribuição Monte Carlo",
+            "Geometria da Distribuição Monte Carlo",
             options=["Violin Plot", "Boxplot"],
             horizontal=True,
         )
@@ -654,7 +1105,28 @@ def main() -> None:
         with f2:
             st.plotly_chart(build_first_try_prob_chart(summary_df), width="stretch")
 
-        st.markdown("##### Tabela Consolidada de Telemetria, Fragmentação MTU & IC 95% Bootstrap")
+        # 3. TIMELINE / AUDIT LOG DOS TESTES DE HIPÓTESE MANN-WHITNEY U
+        mwu_events: List[Tuple[str, str, str, str, str]] = []
+        for idx, t in enumerate(hyp_tests, start=1):
+            p_fmt = f"{t['p_value']:.3e}" if t["p_value"] < 0.001 else f"{t['p_value']:.4f}"
+            tone = "crit" if t["significant"] and t["median_diff_ms"] > 80 else "warn" if t["significant"] else "safe"
+            badge = "H0 REJECTED" if t["significant"] else "H0 RETAINED"
+            mwu_events.append(
+                (
+                    f"TEST 0{idx} · MWU",
+                    badge,
+                    tone,
+                    f"{t['pair']} (U = {t['u_statistic']:.0f}, p = {p_fmt}):",
+                    html.escape(str(t["interpretation"])),
+                )
+            )
+        render_audit_timeline(
+            "Inferência Não-Paramétrica Mann-Whitney U",
+            f"N={n_sims} AMOSTRAS POR ALGORITMO",
+            mwu_events,
+        )
+
+        st.markdown("##### Matriz Consolidada de Telemetria, Fragmentação MTU & Bootstrap IC 95%")
         table_df = summary_df.copy()
         table_df["ic_95_bootstrap"] = table_df.apply(
             lambda r: f"[{r['ci95_low_ms']:.1f}, {r['ci95_high_ms']:.1f}]", axis=1
@@ -680,122 +1152,75 @@ def main() -> None:
             width="stretch",
             hide_index=True,
             column_config={
-                "algorithm": st.column_config.TextColumn("Algoritmo", width="small"),
+                "algorithm": st.column_config.TextColumn("Primitiva", width="small"),
                 "standard": st.column_config.TextColumn("Padrão", width="small"),
                 "pk_bytes": st.column_config.NumberColumn("PK (B)", format="%d"),
                 "artifact_bytes": st.column_config.NumberColumn("CT / Sig (B)", format="%d"),
                 "handshake_wire_bytes": st.column_config.NumberColumn("Wire (B)", format="%d"),
-                "mtu_fragments": st.column_config.NumberColumn("Pacotes MTU (k)", format="%d"),
-                "first_try_success_pct": st.column_config.NumberColumn("(1−p)ᵏ (%)", format="%.1f%%"),
+                "mtu_fragments": st.column_config.NumberColumn("MTU (k)", format="%d"),
+                "first_try_success_pct": st.column_config.NumberColumn("(1−p)ᵏ", format="%.1f%%"),
                 "cpu_ms": st.column_config.NumberColumn("CPU (ms)", format="%.3f"),
                 "p50_ms": st.column_config.NumberColumn("p50 (ms)", format="%.1f"),
-                "ic_95_bootstrap": st.column_config.TextColumn("IC 95% Mediana (ms)"),
+                "ic_95_bootstrap": st.column_config.TextColumn("IC 95% Mediana"),
                 "p95_ms": st.column_config.NumberColumn("p95 (ms)", format="%.1f"),
                 "p99_ms": st.column_config.NumberColumn("p99 (ms)", format="%.1f"),
                 "iqr_ms": st.column_config.NumberColumn("IQR (ms)", format="%.1f"),
-                "retrans_rate_pct": st.column_config.NumberColumn("Retransm. (%)", format="%.1f%%"),
+                "retrans_rate_pct": st.column_config.NumberColumn("Retrans.", format="%.1f%%"),
             },
         )
 
         csv_bytes = table_df[cols].to_csv(index=False).encode("utf-8-sig")
         st.download_button(
-            label="⬇️ Exportar Relatório Estatístico (CSV)",
+            label="Exportar Telemetria Estatística (CSV)",
             data=csv_bytes,
             file_name="chaos_crypto_bench_report.csv",
             mime="text/csv",
         )
 
-        st.markdown("##### Testes de Hipótese Não-Paramétricos (Mann-Whitney U)")
-        for t in hyp_tests:
-            badge_bg = "#FEE2E2" if t["significant"] else "#DCFCE7"
-            badge_fg = SLATE["crimson"] if t["significant"] else SLATE["emerald"]
-            badge_txt = "ESTATISTICAMENTE SIGNIFICATIVO" if t["significant"] else "SEM DIFERENÇA SIGNIFICATIVA"
-            p_fmt = f"{t['p_value']:.3e}" if t["p_value"] < 0.001 else f"{t['p_value']:.4f}"
-            st.markdown(
-                f"""
-                <div class="lab-panel">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                        <div class="mono" style="font-size:0.95rem; font-weight:700; color:#0F172A;">
-                            {t['pair']} · U = {t['u_statistic']:.1f} · p-value = {p_fmt}
-                        </div>
-                        <span class="lab-badge" style="background:{badge_bg}; color:{badge_fg};">{badge_txt}</span>
-                    </div>
-                    <p style="margin:8px 0 0 0; font-size:0.87rem; color:#334155; line-height:1.55;">
-                        {t['interpretation']}
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
     # ==================================================================
-    # ABA 3 — METODOLOGIA MATEMÁTICA & GUIA DE ESTUDO
+    # ABA 3 — METODOLOGIA MATEMÁTICA
     # ==================================================================
     with tab_method:
-        m1, m2 = st.columns(2)
+        render_audit_timeline(
+            "Modelagem Estocástica de Protocolos Pós-Quânticos",
+            "NIST FIPS 203 & FIPS 204",
+            [
+                (
+                    "MODEL 01 · MTU",
+                    "EXPONENTIAL LOSS",
+                    "warn",
+                    "Amplificação de Perda por Fragmentação IP (MTU = 1500 B):",
+                    'Enquanto <span class="mono">X25519</span> trafega em <span class="mono">k=1</span> pacote, <span class="mono">ML-DSA-65</span> exige <span class="mono">k=4</span> segmentos, reduzindo a entrega limpa para <span class="mono">(1-p)⁴</span>.',
+                ),
+                (
+                    "MODEL 02 · MARKOV",
+                    "GILBERT-ELLIOTT",
+                    "crit",
+                    "Cadeia de Markov de 2 Estados (Good / Jamming Burst):",
+                    "Captura perdas correlacionadas típicas de guerra eletrônica (EW), links táticos UAV e satélites LEO/GEO.",
+                ),
+                (
+                    "STAT 03 · CI95",
+                    "BOOTSTRAP",
+                    "info",
+                    "Intervalo de Confiança Não-Paramétrico via Reamostragem:",
+                    'Estima <span class="mono">[Q_0.025, Q_0.975]</span> da mediana com 400 réplicas Bootstrap sem assumir normalidade sobre caudas exponenciais de backoff TCP/QUIC.',
+                ),
+                (
+                    "STAT 04 · RANKS",
+                    "MANN-WHITNEY U",
+                    "safe",
+                    "Teste de Hipótese sobre Postos (Ranks):",
+                    'Valida se a penalidade de latência entre <span class="mono">ML-DSA-65/ML-KEM-768</span> e algoritmos clássicos rejeita <span class="mono">H_0</span> (<span class="mono">α = 0.05</span>).',
+                ),
+            ],
+        )
+        m1, m2, m3 = st.columns(3)
         with m1:
-            st.markdown(
-                """
-                <div class="lab-panel">
-                    <div class="lab-panel-title">1. Amplificação de Perda por Fragmentação MTU</div>
-                    <p style="color:#334155; font-size:0.88rem; line-height:1.6;">
-                        Um pacote IP padrão (MTU = 1500 B, MSS ≈ 1460 B) comporta facilmente <code>X25519</code> (1 pacote),
-                        mas <code>ML-DSA-65</code> (1.952 B pk + 3.309 B assinatura) exige <b>k = 4 fragmentos</b>.
-                        Sob taxa de perda <i>p</i>, a probabilidade de entrega integral na 1ª tentativa decai exponencialmente:
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            st.latex(r"P(\text{sucesso}) = (1 - p)^k \qquad\Longrightarrow\qquad P(\text{retransmissão}) = 1 - (1 - p)^k")
-            st.caption(
-                "Exemplo prático: a 10% de perda (rádio tático), k=1 tem 90% de sucesso na 1ª tentativa, "
-                "enquanto k=4 (ML-DSA-65) cai para (0.90)⁴ = 65.6% — disparando 34.4% de retransmissões com backoff."
-            )
-
-            st.markdown(
-                """
-                <div class="lab-panel" style="margin-top:12px;">
-                    <div class="lab-panel-title">2. Modelo de Rajada Gilbert-Elliott (Markov 2 Estados)</div>
-                    <p style="color:#334155; font-size:0.88rem; line-height:1.6;">
-                        Em guerra eletrônica e enlaces sem fio, perdas não ocorrem isoladas — elas acontecem em
-                        <b>rajadas (bursts)</b>. O modelo alterna entre estado Bom (G) e Ruim/Jamming (B),
-                        capturando o impacto real de interferência sobre rajadas de fragmentos pós-quânticos.
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
+            st.latex(r"P(\text{sucesso}) = (1 - p)^k")
         with m2:
-            st.markdown(
-                """
-                <div class="lab-panel">
-                    <div class="lab-panel-title">3. Intervalo de Confiança 95% via Bootstrap</div>
-                    <p style="color:#334155; font-size:0.88rem; line-height:1.6;">
-                        Como distribuições de latência com retransmissões possuem cauda longa assimétrica (não-Gaussiana),
-                        usamos reamostragem <b>Bootstrap não-paramétrica</b> (400 réplicas com reposição) para estimar o
-                        intervalo de confiança de 95% da mediana sem assumir normalidade:
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
             st.latex(r"\text{IC}_{95\%}(\tilde{x}) = \left[ Q_{0.025}(\tilde{x}^*),\; Q_{0.975}(\tilde{x}^*) \right]")
-
-            st.markdown(
-                """
-                <div class="lab-panel" style="margin-top:12px;">
-                    <div class="lab-panel-title">4. Teste Não-Paramétrico de Mann-Whitney U</div>
-                    <p style="color:#334155; font-size:0.88rem; line-height:1.6;">
-                        Substitui o teste <i>t</i> de Student (que exige normalidade) para comparar as distribuições
-                        de latência PQC vs. Clássica a partir dos postos (ranks). Um <code>p-value &lt; 0.05</code>
-                        comprova estatisticamente que o overhead observado não é fruto de ruído amostral.
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+        with m3:
             st.latex(r"U = n_1 n_2 + \frac{n_1(n_1 + 1)}{2} - R_1")
 
 
